@@ -76,12 +76,12 @@ $$
 -\nabla^2\phi=-\nabla\cdot\mathbf M .
 $$
 
-Вне магнита $\mathbf M=0$, а на бесконечности $\phi\to0$. На границе потенциал непрерывен и $\partial_n\phi_{\mathrm{out}}-\partial_n\phi_{\mathrm{in}}=-\mathbf M\cdot\mathbf n$. Площадка грани $\Delta S$ даёт поток $q=(\mathbf M\cdot\mathbf n)\Delta S$. В точечном приближении $H_\ell=q/(4\pi\ell^2)$, откуда $\phi=qG$, где $G=1/(4\pi\ell)$, $\ell=|\mathbf r-\mathbf r'|$ и $-\nabla^2G=\delta(\mathbf r-\mathbf r')$. [Вывод от Максвелла до потенциала](explanation.md#вывод-дипольного-поля)
+Вне магнита $\mathbf M=0$, а на бесконечности $\phi\to0$. На границе потенциал непрерывен и $\partial_n\phi_{\mathrm{out}}-\partial_n\phi_{\mathrm{in}}=-\mathbf M\cdot\mathbf n$. Площадка грани $\Delta S$ даёт поток $q=(\mathbf M\cdot\mathbf n)\Delta S$. В точечном приближении $H_\ell=q/(4\pi\ell^2)$, откуда $\phi=qG_0$, где $G_0=1/(4\pi\ell)$, $\ell=|\mathbf r-\mathbf r'|$ и $-\nabla^2G_0=\delta(\mathbf r-\mathbf r')$. [Вывод от Максвелла до потенциала](explanation.md#вывод-дипольного-поля)
 
 У однородной ячейки $j$ складываем вклады её граней $\partial V_j$. Затем усредняем $a$-компоненту поля по объёму $V_i$. По теореме Гаусса–Остроградского среднее от производной заменяется интегралом по граням $i$.
 
 $$
-\phi_j(\mathbf r)=\int_{\partial V_j}G(\mathbf M_j\cdot\mathbf n_j)\,dS',
+\phi_j(\mathbf r)=\int_{\partial V_j}G_0(\mathbf r-\mathbf r')(\mathbf M_j\cdot\mathbf n_j)\,dS',
 \qquad
 [H_{i\leftarrow j}]_a
 =-\frac{1}{|V_i|}\int_{V_i}\partial_{r_a}\phi_j\,dV
@@ -98,7 +98,66 @@ $$
 \frac{n_{i,a}(\mathbf r)n_{j,b}(\mathbf r')}{|\mathbf r-\mathbf r'|}\,dS'\,dS .
 $$
 
-Для одинаковых прямоугольных ячеек считаем тензор по формулам Ньюэлла один раз на каждый вектор смещения. [Ньюэлл и соавторы](https://doi.org/10.1029/93JB00694)
+### Формулы Ньюэлла
+
+Для одинаковых прямоугольных ячеек размеры вдоль осей равны $h_x,h_y,h_z$, объём $V=h_xh_yh_z$, смещение центров $(X,Y,Z)=\mathbf r_i-\mathbf r_j$. Индексы $p,q,k$ перебирают сдвиги по $x,y,z$ соответственно. По каждой оси веса равны $w_{-1}=1$, $w_0=-2$, $w_1=1$.
+
+$$
+[\mathsf N_{ij}]_{ab}
+=-\frac{1}{4\pi V}\sum_{p,q,k=-1}^{1} w_p w_q w_k\,
+P_{ab}(X+p h_x,\,Y+q h_y,\,Z+k h_z).
+$$
+
+Здесь $F$ и $G$ — первообразные Ньюэлла для параллельных и перпендикулярных граней соответственно.
+
+| Компонента | Нормаль к граням приёмника | Нормаль к граням источника | $P_{ab}(X,Y,Z)$ |
+| --- | --- | --- | --- |
+| $xx$ | $x$ | $x$ | $F(X,Y,Z)$ |
+| $yy$ | $y$ | $y$ | $F(Y,X,Z)$ |
+| $zz$ | $z$ | $z$ | $F(Z,X,Y)$ |
+| $xy$ | $x$ | $y$ | $G(X,Y,Z)$ |
+| $yx$ | $y$ | $x$ | $G(Y,X,Z)$ |
+| $xz$ | $x$ | $z$ | $G(X,Z,Y)$ |
+| $zx$ | $z$ | $x$ | $G(Z,X,Y)$ |
+| $yz$ | $y$ | $z$ | $G(Y,Z,X)$ |
+| $zy$ | $z$ | $y$ | $G(Z,Y,X)$ |
+
+Для всех пар с одинаковым вектором смещения используем один тензор. [Подробный вывод](explanation.md#от-интеграла-по-граням-к-формулам-ньюэлла) · [Ньюэлл и соавторы](https://doi.org/10.1029/93JB00694)
+
+### Первообразные Ньюэлла
+
+Пусть $\rho=\sqrt{x^2+y^2+z^2}$. Чтобы получить $F$, интегрируем ядро $1/\rho$ дважды по $y$ и дважды по $z$. Для $G$ интегрируем один раз по $x$, один по $y$ и дважды по $z$. Поэтому
+
+$$
+\frac{\partial^4 F}{\partial y^2\,\partial z^2}=\frac1\rho,
+\qquad
+\frac{\partial^4 G}{\partial x\,\partial y\,\partial z^2}=\frac1\rho.
+$$
+
+Явные выражения Ньюэлла ниже фиксируют выбор первообразных. Для $x,y,z>0$ получаем
+
+$$
+\begin{aligned}
+F(x,y,z)={}&\frac{(2x^2-y^2-z^2)\rho}{6}
+-xyz\arctan\frac{yz}{x\rho}\\
+&+\frac{y(z^2-x^2)}{2}\operatorname{arsinh}\frac{y}{\sqrt{x^2+z^2}}
++\frac{z(y^2-x^2)}{2}\operatorname{arsinh}\frac{z}{\sqrt{x^2+y^2}} .
+\end{aligned}
+$$
+
+$$
+\begin{aligned}
+G(x,y,z)={}&xyz\operatorname{arsinh}\frac{z}{\sqrt{x^2+y^2}}\\
+&+\frac{y(3z^2-y^2)}{6}\operatorname{arsinh}\frac{x}{\sqrt{y^2+z^2}}
++\frac{x(3z^2-x^2)}{6}\operatorname{arsinh}\frac{y}{\sqrt{x^2+z^2}}\\
+&-\frac{z^3}{6}\arctan\frac{xy}{z\rho}
+-\frac{zy^2}{2}\arctan\frac{xz}{y\rho}
+-\frac{zx^2}{2}\arctan\frac{yz}{x\rho}
+-\frac{xy\rho}{3}.
+\end{aligned}
+$$
+
+$F$ чётна по всем трём аргументам. $G$ нечётна по $x$ и $y$ и чётна по $z$. При нулевых аргументах берём непрерывный предел каждого слагаемого. В статье этим функциям соответствуют строчные $f$ и $g$. [Формула (10) для $F$](https://arxiv.org/pdf/1910.07054#page=4) · [Формула (16) для $G$](https://arxiv.org/pdf/1910.07054#page=6)
 
 ## Метод диплома
 
