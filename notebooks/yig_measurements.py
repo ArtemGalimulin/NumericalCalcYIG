@@ -14,6 +14,7 @@ from scipy.signal import find_peaks
 from scipy.stats import theilslopes
 
 
+DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 ARCHIVE = "YIG S21(H,T) main.rar"
 ARCHIVE_PARTS = tuple(f"{ARCHIVE}.part{i:02d}" for i in range(1, 6))
 FROZEN_BACKGROUND = (3771., 3866.)
@@ -114,7 +115,7 @@ def sweep_candidates(run):
     return first, neighbors, crossing
 
 
-def load_survey(data_dir="data"):
+def load_survey(data_dir=DATA_DIR):
     """Прочитать спектры и проследить ветви, начиная с холодного среза при 4000 Э."""
     data_dir = Path(data_dir)
     with TemporaryDirectory(prefix="yig-spectra-") as directory:
