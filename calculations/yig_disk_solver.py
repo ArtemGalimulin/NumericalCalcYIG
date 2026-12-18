@@ -277,7 +277,11 @@ class DiskSolver:
         field_blocks_T[:, :, 1, 1] = magnetization_T * nyy
         cells = np.arange(n)
         field_blocks_T[cells, cells] += internal_T[:, None, None] * np.eye(2)
+        return self._dense_modes(field_blocks_T, mode_count, alpha)
 
+    def _dense_modes(self, field_blocks_T, mode_count, alpha):
+        """Диагонализировать поперечные блоки восстанавливающего поля."""
+        n = len(field_blocks_T)
         rotation = np.array([[0, -1], [1, 0]])
         damped_rotation = (rotation - alpha*np.eye(2)) / (1 + alpha**2)
         gamma = 2*np.pi*self.gamma_over_2pi_Hz_T
@@ -315,13 +319,16 @@ class DiskSolver:
             dipole = irfft2(dipole_fft, s=fft_shape)[:, :side, :side]
             return (vector * internal_T + magnetization_T * dipole[:, mask]).ravel()
 
-        shape = (2*n, 2*n)
-        field_operator = LinearOperator(shape, matvec=restoring, dtype=float)
         self_demag = self._kernels[0][side - 1, side - 1]
         diagonal = np.tile(internal_T + magnetization_T * self_demag, 2)
-        preconditioner = LinearOperator(shape, matvec=lambda v: v / diagonal, dtype=float)
-        scale = internal_T.min()
+        return self._fft_modes(restoring, diagonal, internal_T.min(), mode_count, alpha)
 
+    def _fft_modes(self, restoring, diagonal, scale, mode_count, alpha):
+        """Найти нижний спектр по действию оператора и его диагонали."""
+        n = diagonal.size//2
+        shape = (2*n, 2*n)
+        field_operator = LinearOperator(shape, matvec=restoring, dtype=float)
+        preconditioner = LinearOperator(shape, matvec=lambda v: v / diagonal, dtype=float)
         def inverse_motion(vector):
             """Применить обратный оператор движения для поиска нижних частот."""
             vx, vy = vector.reshape(2, n)

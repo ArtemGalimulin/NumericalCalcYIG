@@ -1,0 +1,631 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage[T2A]{fontenc}
+\usepackage[russian]{babel}
+\usepackage{lmodern}
+\usepackage{tcolorbox}
+
+\usepackage{mytheme}
+\usepackage{amsmath, amsfonts, amssymb}
+\usepackage{bm}
+\setlength{\parskip}{1pt}
+\setlength{\abovedisplayskip}{2pt}
+\setlength{\belowdisplayskip}{2pt}
+
+\title[Лаб. 3.3.5]{Лабораторная работа № 3.3.5 \\ Эффект Холла в металлах}
+
+\author[Горькаев Г. Чечель В.]{Горькаев Григорий, Чечель Василий}
+\institute[Долгопрудный, МФТИ]{Московский физико-технический институт}
+\date{\today}
+
+\begin{document}
+
+
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+\setcounter{framenumber}{0}
+
+
+
+
+
+% СЛАЙД 1: Цели и задачи
+\section{Цели и задачи}
+
+\begin{frame}{Цели и задачи работы}
+
+  \begin{block}{Цель работы}
+Измерение подвижности и концентрации носителей заряда
+в металлах.
+  \end{block}
+
+  \vspace{0.2cm}
+
+    \begin{enumerate}
+    \item Провести калибровку электромагнита: снять градуировочную зависимость
+магнитной индукции $B$ от тока питания магнита $I_{\text{магн}}$ с помощью датчика
+Холла.
+      \item Измерить зависимость продольного напряжения $U_x$ от индукции магнитного поля $B$.
+      \item Измерить холловское напряжение $U_y(B)$ при двух противоположных направлениях электрического тока и магнитного поля.
+      \item Рассчитать компоненты тензора удельного сопротивления $\rho_{xx}(B)$ и $\rho_{xy}(B)$.
+      \item Вычислить основные микропараметры носителей заряда: концентрацию $n$, подвижность $\mu$ и время релаксации $\tau$.
+    \end{enumerate}
+\end{frame}
+
+
+
+\section{Теория: Эффект Холла}
+
+\begin{frame}{Теория: эффект Холла}
+\small
+Пусть ток направлен вдоль $x$, а магнитное поле
+$\vec B$ --- вдоль $z$.
+\[
+\vec F=q(\vec E+\vec v\times\vec B)
+\]
+\textbf{Сила Лоренца} отклоняет носители заряда в поперечном направлении. В результате возникает холловское поле $E_y$
+и поперечное напряжение $U_\perp$.
+\vspace{0.1cm}
+
+
+В стационарном состоянии
+\[
+j_y=0,
+\]
+а для одного типа носителей
+\[
+R_H=\frac{1}{nq}.
+\]
+Поэтому
+\[
+\boxed{U_\perp=R_H\frac{IB}{h}}
+\]
+где $h$ --- толщина образца.
+\vspace{0.15cm}
+Знак $R_H$ позволяет определить знак носителей заряда,
+а по величине $R_H$ найти их концентрацию
+\end{frame}
+
+
+\begin{frame}{Теория: тензор проводимости}
+\small
+В магнитном поле ток и электрическое поле
+не обязаны быть параллельны:
+
+\[
+\vec j=\hat{\sigma}\vec E.
+\]
+
+Для движения в плоскости $xy$:
+\[
+\begin{pmatrix}
+j_x\\
+j_y
+\end{pmatrix}
+=
+\begin{pmatrix}
+\sigma_{xx} & \sigma_{xy}\\
+-\sigma_{xy} & \sigma_{xx}
+\end{pmatrix}
+\begin{pmatrix}
+E_x\\
+E_y
+\end{pmatrix}.
+\]
+
+\begin{itemize}
+    \item $\sigma_{xx}$ --- продольная проводимость;
+    \item $\sigma_{xy}$ --- холловская (поперечная) проводимость.
+\end{itemize}
+
+\vspace{0.1cm}
+
+В эксперименте поперечный ток отсутствует:
+\(
+j_y=0.
+\)
+
+Поэтому
+\[
+\boxed{
+\frac{E_y}{E_x}=\frac{\sigma_{xy}}{\sigma_{xx}}
+}
+\]
+
+Измеряя продольное и поперечное напряжения,
+можно определить соответствующие характеристики
+тензора проводимости.
+
+\end{frame}
+
+
+
+
+\begin{frame}{Теория: мостик Холла}
+\small
+
+\begin{columns}[T]
+
+\column{0.45\textwidth}
+
+\textbf{Принцип работы}
+
+\begin{itemize}
+    \item Через металлический образец пропускается ток $I$.
+    \item Внешнее магнитное поле $\vec B$ направлено перпендикулярно току.
+    \item Сила Лоренца отклоняет носители заряда к боковым граням.
+    \item Между ними возникает поперечное поле и разность потенциалов
+    $U_\perp$ --- напряжение Холла.
+\end{itemize}
+
+
+\column{0.6\textwidth}
+
+\centering
+\includegraphics[width=1.1\textwidth]{hall_bridge.png}
+
+\end{columns}
+
+\end{frame}
+
+
+
+\section{Эксперементальная установка}
+
+\begin{frame}{Оборудование}
+\small
+
+\begin{itemize}
+\item \textbf{Электромагнит} --- создаёт постоянное магнитное поле в зазоре; направление и величина поля регулируются источником питания.
+
+\item \textbf{Микровольтметр Ф116/1} --- измеряет малые напряжения, в частности ЭДС Холла $U_\perp$ и продольное напряжение $U_{34}$.
+
+\item \textbf{Милливеберметр / миллитесламетр} --- измеряет магнитную индукцию $B$ и используется для градуировки электромагнита.
+
+\item \textbf{Источник постоянного тока}
+
+\item \textbf{Металлический образец} --- тонкая пластина серебра, в которой исследуется эффект Холла.
+
+\item \textbf{Держатель образца} 
+\end{itemize}
+
+\end{frame}
+
+
+\begin{frame}{Экспериментальная установка: электромагнит}
+\centering
+\includegraphics[width=0.9\textwidth]{electromagnet.png}
+
+\vspace{0.2cm}
+
+
+\textbf{Электромагнит} создаёт постоянное магнитное поле
+$\vec B$ в зазоре. Величина поля регулируется током
+электромагнита $I_M$.
+
+\end{frame}
+
+
+\begin{frame}{Экспериментальная установка: образец}
+\centering
+\includegraphics[width=0.85\textwidth]{sample.png}
+
+\vspace{0.2cm}
+
+\textbf{Металлический образец} --- тонкая прямоугольная пластинка
+с контактами для подачи тока $I$ и измерения напряжений
+$U_{24}$ и $U_{34}$.
+
+\end{frame}
+
+
+\section{Обработка данных}
+
+\begin{frame}{Калибровочная кривая электромагнита}
+\small
+
+\begin{columns}[c]
+
+\column{0.65\textwidth}
+
+\centering
+\includegraphics[width=\textwidth]{calibration.png}
+
+\column{0.35\textwidth}
+
+$$
+B=B(I_M)
+$$
+
+По измерениям построена зависимость
+магнитной индукции $B$ от тока
+электромагнита $I_M$.
+\vspace{0.2pt}
+
+Также погрешности измерений были оценены как:
+
+$$
+\Delta B \approx \pm 30~\text{мТ}$$
+$$\Delta I_M \approx \pm 0.03~\text{А}.
+$$
+\end{columns}
+\end{frame}
+
+
+
+
+
+
+\begin{frame}{Напряжение $U_{24}$ при фиксированном токе}
+\small
+
+\begin{columns}[c]
+
+\column{0.58\textwidth}
+
+\centering
+\includegraphics[width=\textwidth]{U24_B.png}
+
+
+\footnotesize
+Зависимость $U_{24}(B)$ при фиксированном $I$.
+
+\column{0.42\textwidth}
+
+\centering
+\includegraphics[width=\textwidth]{U24_3D.png}
+
+
+\footnotesize
+Общая зависимость
+$$
+U_{24}=U_{24}(I,B).
+$$
+
+\end{columns}
+
+\vspace{0.15cm}
+
+Заметим, что зависимости действительно являются линейными. Из семейства прямых найдём получим значения коэфициентов \(k_i=dU_{24}/dB\) при различных тока $I$
+
+\end{frame}
+
+
+
+
+
+
+\begin{frame}{Зависимость k(I)}
+\small
+
+\begin{columns}[c]
+
+\column{0.68\textwidth}
+
+\centering
+\includegraphics[width=\textwidth]{k_I.png}
+
+\column{0.32\textwidth}
+
+\small
+Коэффициент
+\(
+k=\frac{dU_\perp}{dB}
+\)
+определяется как наклон зависимости
+$U_\perp(B)$.
+
+При увеличении тока через образец
+коэффициент $k$ возрастает. Заметим, что зависимость является линейной, что соответсвует с теорией. Кф наклона $a=dk/dI$:
+\[
+a=(0.78\pm0.05)
+\cdot10^{-3}
+\frac{\mu\text{В}}
+{\text{мТл}\cdot\text{А}}
+\]
+
+
+\end{columns}
+
+\end{frame}
+
+
+\section{Результаты}
+
+
+
+\begin{frame}{Значение постоянной Холла}
+\small
+
+\begin{columns}[T]
+
+\column{0.52\textwidth}
+
+\textbf{Зависимость $k(I)$}
+
+\vspace{0.1cm}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{|c|c|c|}
+\hline
+$I$, А &
+$k$, $10^{-3}\,\mu$В/мТл &
+$\Delta k$, $10^{-3}\,\mu$В/мТл \\
+\hline
+0.30 & 0.24 & $\pm0.02$ \\
+0.40 & 0.30 & $\pm0.04$ \\
+0.60 & 0.52 & $\pm0.03$ \\
+0.80 & 0.65 & $\pm0.03$ \\
+1.00 & 0.76 & $\pm0.03$ \\
+\hline
+\end{tabular}
+\end{center}
+
+\vspace{0.1cm}
+
+\[
+a=(0.78\pm0.05)
+\cdot10^{-3}
+\frac{\mu\text{В}}
+{\text{мТл}\cdot\text{А}}
+\]
+
+\column{0.48\textwidth}
+
+\textbf{Постоянная Холла}
+
+\[
+h=0.11~\text{мм}
+\]
+
+\footnotesize
+$h$ --- толщина образца.
+
+\normalsize
+\[
+R_H=-ah
+\]
+
+\vspace{-0.1cm}
+\[
+\boxed{
+R_H=(-0.86\pm0.06)
+\cdot10^{-10}
+\ \text{м}^3/\text{Кл}
+}
+\]
+
+\vspace{0.05cm}
+
+\textbf{Табличное значение для Ag:}
+\[
+\boxed{
+R_H^{\mathrm{Ag}}
+\approx-0.88\cdot10^{-10}
+\ \text{м}^3/\text{Кл}
+}
+\]
+
+\end{columns}
+
+\vspace{0.05cm}
+\hrule
+\vspace{0.08cm}
+
+\centering
+\textbf{Вывод:} экспериментальное и табличное значения
+совпадают в пределах погрешности.
+
+\end{frame}
+
+
+
+
+
+
+
+
+
+
+
+
+
+\begin{frame}{Удельное сопротивление и концентрация}
+\small
+
+\begin{columns}[T,onlytextwidth]
+
+\column{0.48\textwidth}
+
+\centering
+\textbf{\large Удельное сопротивление}
+\vspace{0.1cm}
+$$
+\rho_0=\frac{U_{34}al}{IL_{34}}
+$$
+$$
+\begin{gathered}
+L_{34}=15~\text{мм},\quad
+l=11~\text{мм},\\
+a=0.11~\text{мм}
+\end{gathered}
+$$
+\vspace{0.05cm}
+$$
+\boxed{
+\rho_0=
+1.94\times10^{-8}\ 
+\Omega\!\cdot\text{м}
+}
+$$
+
+\column{0.48\textwidth}
+
+\centering
+\textbf{\large Концентрация носителей}
+\vspace{0.1cm}
+$$
+n=\frac{1}{e|R_H|}
+$$
+$$
+\begin{gathered}
+R_H=(-0.86\pm0.06)
+\times10^{-10}\ \text{м}^3/\text{Кл},\\
+e=1.602\times10^{-19}\ \text{Кл}
+\end{gathered}
+$$
+\vspace{0.05cm}
+$$
+\boxed{
+n=(7.3\pm0.5)
+\times10^{28}\ \text{м}^{-3}
+}
+$$
+\end{columns}
+
+\vspace{0.05cm}
+
+\centering
+\large
+\textbf{Вывод:} полученные значения согласуются с табличными
+данными для серебра.
+
+\end{frame}
+
+
+
+\begin{frame}{Тензор проводимости}
+\small
+
+$$
+\vec j=\hat{\sigma}\vec E,
+\qquad
+\begin{pmatrix}
+j_x\\
+j_y
+\end{pmatrix}
+=
+\begin{pmatrix}
+\sigma_{xx}&\sigma_{xy}\\
+-\sigma_{xy}&\sigma_{xx}
+\end{pmatrix}
+\begin{pmatrix}
+E_x\\
+E_y
+\end{pmatrix}
+$$
+
+$$
+\sigma_{xx}=
+\frac{\sigma_0}{1+(\mu B)^2},
+\qquad
+\sigma_{xy}=
+\frac{\sigma_0\mu B}{1+(\mu B)^2}
+$$
+
+$$
+j_y=0
+\quad\Rightarrow\quad
+-\sigma_{xy}E_x+\sigma_{xx}E_y=0
+$$
+
+$$
+\boxed{
+\frac{E_y}{E_x}=
+\frac{\sigma_{xy}}{\sigma_{xx}}=\mu B
+}
+$$
+
+$$
+j_x=\frac{I}{al}
+$$
+
+$$
+\boxed{
+E_x=\rho_0\frac{I}{al},
+\qquad
+E_y=-R_HB\frac{I}{al}
+}
+$$
+
+\end{frame}
+
+
+\begin{frame}{Итоговые значения}
+\small
+
+$$
+\boxed{
+R_H=(-0.86\pm0.06)\times10^{-10}\ 
+\text{м}^3/\text{Кл}
+}
+\qquad
+\boxed{
+n=(7.3\pm0.5)\times10^{28}\ \text{м}^{-3}
+}
+$$
+
+$$
+\boxed{
+\rho_0=1.94\times10^{-8}\ \Omega\!\cdot\text{м}
+}
+\qquad
+\boxed{
+\sigma_0=5.15\times10^7\ \text{См/м}
+}
+$$
+
+$$
+\boxed{
+\mu_{\mathrm{\text{эксп}}}=44.3\ 
+\frac{\text{см}^2}{\text{В}\cdot\text{с}}
+}
+\qquad
+\boxed{
+\mu_{\mathrm{Ag}}\approx40\ 
+\frac{\text{см}^2}{\text{В}\cdot\text{с}}
+}
+$$
+
+$$
+\begin{gathered}
+L_{34}=15~\text{мм},
+\qquad
+l=11~\text{мм},
+\qquad
+a=0.11~\text{мм}
+\end{gathered}
+$$
+
+$$
+\boxed{
+R_H<0\quad\Rightarrow\quad\text{носители заряда отрицательные}
+}
+$$
+
+\vspace{0.1cm}
+
+\begin{tcolorbox}[
+colback=black!3,
+colframe=maincolor,
+boxrule=0.5pt,
+arc=2pt,
+left=3pt,
+right=3pt,
+top=2pt,
+bottom=2pt
+]
+\centering
+\textbf{Вывод:} полученные характеристики согласуются
+с экспериментальными данными для серебра.
+\end{tcolorbox}
+
+\end{frame}
+
+
+
+
+
+\end{document}

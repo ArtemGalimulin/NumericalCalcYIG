@@ -1,0 +1,92 @@
+\ProvidesPackage{mytheme}
+
+\usetheme{default}
+\usecolortheme{default}
+\usefonttheme{professionalfonts}
+\RequirePackage[T2A]{fontenc}
+\RequirePackage{paratype}
+
+\RequirePackage{tikz}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{caption}[numbered]
+
+\definecolor{DeepSlate}{RGB}{18, 30, 49}        % Глубокий темно-синий
+\definecolor{RoyalAzure}{RGB}{28, 72, 122}      % Лазурный
+\definecolor{DeepTeal}{RGB}{0, 137, 150}        % Бирюзовый акцент
+\definecolor{SoftBg}{RGB}{246, 248, 252}        % Фон карточек
+\definecolor{DarkText}{RGB}{25, 35, 45}         % Цвет текста
+\definecolor{CodeBg}{RGB}{24, 34, 48}           % Темный фон для кода
+
+
+% ЗАГОЛОВОК СЛАЙДОВ (FRAMETITLE)
+\setbeamertemplate{frametitle}{
+  \vspace*{0.1cm}
+  \begin{minipage}{\textwidth}
+    \begin{tikzpicture}
+      \fill[fill=DeepTeal, rounded corners=1pt] (0, 0) rectangle (0.12, 0.65);
+      \node[anchor=west, inner sep=0pt] at (0.28, 0.32) {%
+        \usebeamerfont{frametitle}\color{DeepSlate}\textbf{\insertframetitle}%
+      };
+    \end{tikzpicture}
+  \end{minipage}
+
+}
+
+
+% ЦВЕТА И СПИСКИ
+\setbeamercolor{structure}{fg=RoyalAzure}
+\setbeamercolor{title}{fg=DeepSlate}
+\setbeamercolor{subtitle}{fg=DeepTeal}
+\setbeamercolor{normal text}{fg=DarkText}
+
+\setbeamertemplate{itemize item}{\color{DeepTeal}\small$\blacksquare$}
+\setbeamertemplate{itemize subitem}{\color{RoyalAzure}$\bullet$}
+\setbeamertemplate{enumerate item}{\color{DeepTeal}\insertenumlabel.}
+
+
+% БЛОКИ (БАРЫ/КАРТОЧКИ)
+\setbeamertemplate{blocks}[rounded][shadow=false]
+
+\setbeamercolor{block title}{bg=DeepSlate, fg=white}
+\setbeamercolor{block body}{bg=SoftBg, fg=DarkText}
+
+\setbeamercolor{block title alerted}{bg=DeepTeal, fg=white}
+\setbeamercolor{block body alerted}{bg=SoftBg, fg=DarkText}
+
+\setbeamercolor{block title example}{bg=RoyalAzure, fg=white}
+\setbeamercolor{block body example}{bg=SoftBg, fg=DarkText}
+
+
+% НИЖНИЙ КОЛОНТИТУЛ (FOOTLINE)
+\setbeamertemplate{footline}{
+  \begin{beamercolorbox}[ht=2.5ex, dp=1.125ex, leftskip=.3cm, rightskip=.3cm]{footline}
+    \usebeamerfont{author in head/foot}\color{DeepSlate!70}
+    \insertshortauthor
+    \hfill
+    \insertshortinstitute
+    \hfill
+    \insertshorttitle
+    \hfill
+    \insertframenumber\,/\,\inserttotalframenumber
+  \end{beamercolorbox}
+}
+
+\setbeamerfont{title}{size=\huge, series=\bfseries}     % 
+\setbeamerfont{subtitle}{size=\normalsize, series=\itshape} 
+\setbeamerfont{author}{size=\normalsize}                % 
+\setbeamerfont{institute}{size=\small}                  % 
+\setbeamerfont{date}{size=\small}                       % 
+
+
+\setbeamercolor{section in head/foot}{fg=white, bg=DeepSlate!70!white}
+\setbeamercolor{mini frame}{fg=DeepTeal}
+
+\setbeamerfont{section in head/foot}{size=\scriptsize, series=\bfseries}
+
+\setbeamertemplate{headline}{%
+  \begin{beamercolorbox}[wd=\paperwidth, ht=2.2ex, dp=1.0ex]{section in head/foot}%
+    \insertsectionnavigationhorizontal{\paperwidth}{}{}%
+  \end{beamercolorbox}%
+}
+
