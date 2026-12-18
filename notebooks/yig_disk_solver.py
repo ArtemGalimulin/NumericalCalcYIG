@@ -43,6 +43,16 @@ class ModeSpectrum(NamedTuple):
         """Вернуть частоты в МГц для сравнения со спектрами."""
         return self.frequencies_Hz / 1e6
 
+    @property
+    def decay_rates_per_s(self):
+        """Вернуть скорости затухания амплитуды Γ в обратных секундах."""
+        return np.maximum(-self.eigenvalues.real, 0)
+
+    @property
+    def linewidths_MHz(self):
+        """Вернуть полные ширины изолированных лоренцевых линий Γ/π в МГц."""
+        return self.decay_rates_per_s / (np.pi * 1e6)
+
 
 class ModeProfile(NamedTuple):
     """Индексы моды и нормированный радиальный профиль главной гармоники."""
@@ -151,6 +161,7 @@ class DiskSolver:
     """Решатель для фиксированной геометрии, которую можно использовать на разных полях.
 
     grid_side — число ячеек вдоль диаметра. Толщина представлена одним слоем.
+    alpha — коэффициент затухания Гильберта по умолчанию. При alpha=0 затухание выключено.
     Геометрия и таблицы Ньюэлла вычисляются при первом обращении.
     """
 
@@ -158,14 +169,17 @@ class DiskSolver:
     radius_m: float = DEFAULT_RADIUS_M
     thickness_m: float = DEFAULT_THICKNESS_M
     gamma_over_2pi_Hz_T: float = DEFAULT_GAMMA_HZ_PER_T
+    alpha: float = 0.0
 
     def __post_init__(self):
-        """Проверить геометрию и частотный масштаб."""
+        """Проверить геометрию, частотный масштаб и затухание."""
         if not isinstance(self.grid_side, Integral) or self.grid_side < 1:
             raise ValueError("Размер сетки должен быть положительным целым.")
         parameters = (self.radius_m, self.thickness_m, self.gamma_over_2pi_Hz_T)
         if not all(np.isfinite(value) and value > 0 for value in parameters):
             raise ValueError("Радиус, толщина и γ/(2π) должны быть положительными.")
+        if not np.isfinite(self.alpha) or self.alpha < 0:
+            raise ValueError("Затухание α должно быть конечным и неотрицательным.")
 
     @cached_property
     def grid(self):
@@ -230,12 +244,18 @@ class DiskSolver:
         dipolar_T = -magnetization_T * static_sum
         return dipolar_T, field_T + dipolar_T
 
-    def solve(self, *, field_T, magnetization_T, mode_count=4, method="fft"):
+    def solve(self, *, field_T, magnetization_T, mode_count=4, method="fft", alpha=None):
         """Рассчитать нижние собственные частоты и профили.
 
         field_T — μ₀H вдоль нормали, magnetization_T — μ₀Mₛ. Оба в теслах.
         Метод fft подходит для густых сеток. Для всего спектра используется dense.
+        alpha=None берёт коэффициент из настроек решателя. Задайте alpha=0 для
+        расчёта без затухания или положительное alpha для расчёта с затуханием.
         """
+        if alpha is None:
+            alpha = self.alpha
+        elif not np.isfinite(alpha) or alpha < 0:
+            raise ValueError("Затухание α должно быть конечным и неотрицательным.")
         if not isinstance(mode_count, Integral) or not 1 <= mode_count <= self.cell_count:
             raise ValueError("Число мод должно быть целым от 1 до числа магнитных ячеек.")
         if method == "fft" and mode_count == self.cell_count:
@@ -244,10 +264,10 @@ class DiskSolver:
         if np.any(internal_T <= 0):
             raise ValueError("Для расчёта требуется положительное внутреннее поле во всех ячейках.")
         if method == "dense":
-            return self._solve_dense(internal_T, magnetization_T, mode_count)
-        return self._solve_fft(internal_T, magnetization_T, mode_count)
+            return self._solve_dense(internal_T, magnetization_T, mode_count, alpha)
+        return self._solve_fft(internal_T, magnetization_T, mode_count, alpha)
 
-    def _solve_dense(self, internal_T, magnetization_T, mode_count):
+    def _solve_dense(self, internal_T, magnetization_T, mode_count, alpha):
         """Построить полную матрицу движения и решить её собственную задачу."""
         nxx, nyy, nxy, _ = self.dipolar_tensors
         n = self.cell_count
@@ -259,13 +279,16 @@ class DiskSolver:
         field_blocks_T[cells, cells] += internal_T[:, None, None] * np.eye(2)
 
         rotation = np.array([[0, -1], [1, 0]])
+        damped_rotation = (rotation - alpha*np.eye(2)) / (1 + alpha**2)
         gamma = 2*np.pi*self.gamma_over_2pi_Hz_T
-        blocks = gamma * (rotation @ field_blocks_T)
+        blocks = gamma * (damped_rotation @ field_blocks_T)
         # Из (i, j, a, b) получаем (i, a, j, b). Пары задают строку и столбец L.
         matrix = blocks.transpose(0, 2, 1, 3).reshape(2*n, 2*n)
         values, vectors = eig(matrix)
         modes = np.flatnonzero(values.imag < 0)
-        if modes.size != n or np.max(abs(values.real)) >= 1e-10 * np.max(abs(values.imag)):
+        real_parts = abs(values.real) if alpha == 0 else values.real
+        expected_count = n if alpha == 0 else mode_count
+        if modes.size < expected_count or real_parts.max() >= 1e-10*np.max(np.abs(values)):
             raise RuntimeError("Не получены пары частот устойчивых колебаний.")
         modes = modes[np.argsort(-values[modes].imag)[:mode_count]]
         values, vectors = values[modes], vectors[:, modes]
@@ -275,7 +298,7 @@ class DiskSolver:
             raise RuntimeError("Невязка собственной пары слишком велика.")
         return ModeSpectrum(-values.imag / (2*np.pi), n, vectors, values, residuals)
 
-    def _solve_fft(self, internal_T, magnetization_T, mode_count):
+    def _solve_fft(self, internal_T, magnetization_T, mode_count, alpha):
         """Найти нижние частоты через обратный оператор и дипольную свёртку."""
         side, mask, n = self.grid_side, self.grid.mask, self.cell_count
         fft_shape, kernels_fft = self._fft_kernels
@@ -302,7 +325,9 @@ class DiskSolver:
         def inverse_motion(vector):
             """Применить обратный оператор движения для поиска нижних частот."""
             vx, vy = vector.reshape(2, n)
-            result, info = cg(field_operator, scale * np.r_[vy, -vx], M=preconditioner,
+            # γ L_α⁻¹ = −B⁻¹(J + αI), где B задаёт восстанавливающее поле.
+            rhs = scale * (np.r_[vy, -vx] - alpha*vector)
+            result, info = cg(field_operator, rhs, M=preconditioner,
                               rtol=3e-11, maxiter=90)
             if info:
                 raise RuntimeError(f"Решатель внутреннего уравнения не сошёлся, info={info}")
@@ -315,7 +340,7 @@ class DiskSolver:
         selected = np.flatnonzero(values.imag > 0)
         if selected.size != mode_count:
             raise RuntimeError("Не найдено нужное число пар собственных значений.")
-        # eigs работает с обратным оператором (gamma * scale) L^{-1}.
+        # eigs работает с обратным оператором (gamma * scale) L_α⁻¹.
         gamma = 2*np.pi*self.gamma_over_2pi_Hz_T
         eigenvalues = gamma * scale / values[selected]
         order = np.argsort(-eigenvalues.imag)
@@ -324,7 +349,7 @@ class DiskSolver:
         for mode, (value, vector) in enumerate(zip(eigenvalues, vectors.T, strict=True)):
             actual = restoring(vector.real) + 1j * restoring(vector.imag)
             vx, vy = vector.reshape(2, n)
-            expected = -(value / gamma) * np.r_[-vy, vx]
+            expected = -(value / gamma) * (np.r_[-vy, vx] + alpha*vector)
             residuals[mode] = np.linalg.norm(actual - expected) / np.linalg.norm(actual)
         if not np.all(residuals < 1e-8):
             raise RuntimeError("Невязка собственной пары слишком велика.")
@@ -369,9 +394,11 @@ def _mode_profile(profile, coord_m, mask, radius_m):
                        float(share), rho, radial, int(peak), phase_reference)
 
 
-def solve_grid_fft(grid_side, mode_count, *, field_T, magnetization_T):
+def solve_grid_fft(grid_side, mode_count, *, field_T, magnetization_T, alpha=0.0):
     """Рассчитать спектр диска ЖИГ с исходными параметрами геометрии."""
-    return DiskSolver(grid_side).solve(field_T=field_T, magnetization_T=magnetization_T, mode_count=mode_count)
+    return DiskSolver(grid_side, alpha=alpha).solve(
+        field_T=field_T, magnetization_T=magnetization_T, mode_count=mode_count,
+    )
 
 
 def mode_indices(profile, coord_m, mask, *, radius_m=DEFAULT_RADIUS_M):

@@ -38,7 +38,39 @@ $$
 
 ## Матрица диска
 
-Берём один слой ячеек по толщине и насыщение по нормали. Тензор $\mathsf N_{ij}$ переводит намагниченность источника $j$ в её вклад в поле приёмника $i$. Суммируем поля всех ячеек, включая $j=i$. Для статического поля подставляем $M_s\hat{\mathbf z}$ и берём компоненту $z$. Для динамического подставляем только наклон $\delta\mathbf M_j=M_s\mathbf u_j$.
+### Внешнее, дипольное и возбуждающее поля
+
+Берём один слой из $N$ ячеек и насыщение по нормали $\mathbf s_0=\hat{\mathbf z}$. Уравнение Ландау–Лифшица–Гильберта с безразмерным коэффициентом затухания $\alpha$ имеет вид
+
+$$
+\dot{\mathbf s}_i=-\gamma\mu_0\,\mathbf s_i\times\mathbf H_{\mathrm{eff},i}
++\alpha\,\mathbf s_i\times\dot{\mathbf s}_i,\qquad
+\mathbf H_{\mathrm{eff},i}=H_{\mathrm{ext}}\hat{\mathbf z}
++\mathbf H_{d,i}+\mathbf h_{\mathrm{gen},i}(t).
+$$
+
+$H_{\mathrm{ext}}$ — постоянное поле магнита, $\mathbf H_{d,i}$ — собственное поле диска, а $\mathbf h_{\mathrm{gen},i}$ — переменное СВЧ-поле линии в ячейке $i$. При частоте $\omega=2\pi f$ задаём комплексную амплитуду, которая включает пространственный профиль и фазу поля. Как и дипольное поле, усредняем её по объёму $V_i$ ячейки
+
+$$
+\mathbf h_{\mathrm{gen},i}(t)=
+\operatorname{Re}\!\left[\widehat{\mathbf h}_{\mathrm{gen},i}(\omega)e^{-\mathrm i\omega t}\right],
+\qquad
+\widehat{\mathbf h}_{\mathrm{gen},i}(\omega)=
+\frac1{|V_i|}\int_{V_i}\widehat{\mathbf h}_{\mathrm{gen}}(\mathbf r,\omega)\,dV.
+$$
+
+Если известно распределение тока в линии и применимо магнитоквазистатическое приближение, поле заданного тока можно вычислить по закону Био–Савара
+
+$$
+\widehat{\mathbf h}_{\mathrm{gen}}(\mathbf r,\omega)
+=\frac1{4\pi}\int
+\frac{\widehat{\mathbf j}_{\mathrm{gen}}(\mathbf r',\omega)\times(\mathbf r-\mathbf r')}
+{|\mathbf r-\mathbf r'|^3}\,dV'.
+$$
+
+$\widehat{\mathbf j}_{\mathrm{gen}}$ — комплексная плотность тока, включая обратный ток. Эта формула даёт $\mathbf H$ в А/м. Частотную зависимость распределения тока задаёт модель линии.
+
+Дипольный тензор $\mathsf N_{ij}$ связывает намагниченность источника $j$ с полем в ячейке $i$. В статическом состоянии $\mathbf M_j=M_s\hat{\mathbf z}$. Для малого наклона $\mathbf s_i=\hat{\mathbf z}+\mathbf u_i+O(|\mathbf u_i|^2)$, где $\mathbf u_i\perp\hat{\mathbf z}$, изменение намагниченности равно $M_s\mathbf u_i$. Поэтому
 
 $$
 \mathbf H_{d,i}=-\sum_j\mathsf N_{ij}\mathbf M_j,\qquad
@@ -46,24 +78,74 @@ H_{0,i}=H_{\mathrm{ext}}-M_s\sum_j[\mathsf N_{ij}]_{zz},\qquad
 \delta\mathbf H_{d,i}=-M_s\sum_j\mathsf N_{ij}\mathbf u_j.
 $$
 
-В равновесии $\mathbf s_0$ направлена вдоль поля $\mathbf H_{\mathrm{eff}}^{(0)}=H_0\mathbf s_0$. Из $|\mathbf s|=1$ следует, что малый наклон $\mathbf u$ перпендикулярен $\mathbf s_0$. Подставляем $\mathbf s_0+\mathbf u$ и $H_0\mathbf s_0+\delta\mathbf H_{\mathrm{eff}}$, оставляя первый порядок.
+### Линейное уравнение для диска
+
+Подставляем $\mathbf s_i\simeq\hat{\mathbf z}+\mathbf u_i$ и $\mathbf H_{\mathrm{eff},i}=H_{0,i}\hat{\mathbf z}+\delta\mathbf H_{d,i}+\mathbf h_{\mathrm{gen},i}$. При слабом возбуждении $\mathbf u_i$ и $\mathbf h_{\mathrm{gen},i}$ имеют первый порядок малости, поэтому произведения $\mathbf u_i\times\delta\mathbf H_{d,i}$ и $\mathbf u_i\times\mathbf h_{\mathrm{gen},i}$ опускаем. В члене Гильберта оставляем $\alpha\hat{\mathbf z}\times\dot{\mathbf u}_i$. Операция $\hat{\mathbf z}\times$ в плоскости задаётся матрицей $J_\perp=\begin{pmatrix}0&-1\\1&0\end{pmatrix}$ и выбирает только поперечную часть поля генератора.
 
 $$
-\dot{\mathbf u}=\gamma\mu_0\,\mathbf s_0\times
-\bigl(H_0\mathbf u-\delta\mathbf H_{\mathrm{eff}}\bigr).
-$$
-
-Для диска $\mathbf s_0=\hat{\mathbf z}$, $\delta\mathbf H_{\mathrm{eff}}=\delta\mathbf H_d$. Подставляем найденное динамическое поле. Два минуса дают плюс, а коэффициент при наклоне $\mathbf u_j$ образует блок $L_{ij}$.
-
-$$
-\dot{\mathbf u}_i=\gamma\mu_0J_\perp
-\left(H_{0,i}\mathbf u_i+M_s\sum_j\mathsf N_{ij}^{\perp}\mathbf u_j\right)
-=\sum_j L_{ij}\mathbf u_j,\qquad
-L_{ij}=\gamma\mu_0J_\perp
+\begin{aligned}
+\dot{\mathbf u}_i
+&=\gamma\mu_0J_\perp\left(
+H_{0,i}\mathbf u_i+M_s\sum_j\mathsf N_{ij}^{\perp}\mathbf u_j
+-\mathbf h_{\mathrm{gen},i}^{\perp}(t)\right)
++\alpha J_\perp\dot{\mathbf u}_i,\\
+L_{ij}
+&=\gamma\mu_0J_\perp
 \left[H_{0,i}\delta_{ij}I_2+M_s\mathsf N_{ij}^{\perp}\right].
+\end{aligned}
 $$
 
-Здесь $\mathsf N_{ij}^{\perp}$ — блок по $x,y$, $I_2$ — единичная матрица. Множитель $\delta_{ij}$ равен $1$ при $i=j$ и $0$ иначе. Он помещает статическое поле в диагональные блоки. Пары $(u_{ix},u_{iy})$ записываем подряд в столбец $\mathbf u$ длины $2N$ и решаем ту же собственную задачу, что и для плёнки. [Сборка блока на двух ячейках](explanation.md#как-получается-матрица-движения-диска)
+Здесь $\mathsf N_{ij}^{\perp}$ — блок тензора по $x,y$, $I_2$ — единичная матрица, а $\delta_{ij}=1$ при $i=j$ и $0$ иначе. Собираем пары $(u_{ix},u_{iy})$ в столбец $\mathbf u$ длины $2N$, а поперечное поле генератора — в столбец $\mathbf h_\perp$. Обозначим через $\mathcal J$ блочно-диагональную матрицу с блоками $J_\perp$, а через $L$ — матрицу из блоков $L_{ij}$. Тогда
+
+$$
+D_\alpha\dot{\mathbf u}=L\mathbf u-\gamma\mu_0\mathcal J\mathbf h_\perp(t),
+\qquad
+D_\alpha=I-\alpha\mathcal J,\qquad
+D_\alpha^{-1}=\frac{I+\alpha\mathcal J}{1+\alpha^2}.
+$$
+
+Здесь $I$ — единичная матрица размера $2N$, а формула для обратной матрицы следует из $\mathcal J^2=-I$. При выключенном генераторе ищем свободные колебания диска
+
+$$
+L_\alpha\mathbf v_\nu=\lambda_\nu\mathbf v_\nu,\qquad
+L_\alpha=D_\alpha^{-1}L,\qquad
+f_\nu=-\frac{\operatorname{Im}\lambda_\nu}{2\pi},\qquad
+\Gamma_\nu=-\operatorname{Re}\lambda_\nu .
+$$
+
+На ветви $\operatorname{Im}\lambda_\nu<0$ величина $f_\nu$ — частота, $\Gamma_\nu$ — скорость затухания амплитуды, а $\mathbf v_\nu$ — профиль моды. [Динамическая матрица уравнения Ландау–Лифшица–Гильберта](https://doi.org/10.1016/j.jmmm.2024.172179)
+
+### Отклик на заданное поле генератора
+
+На каждой частоте ищем установившееся колебание $\mathbf u(t)=\operatorname{Re}[\widehat{\mathbf u}(\omega)e^{-\mathrm i\omega t}]$. Производная даёт $-\mathrm i\omega$, поэтому получаем систему для комплексного профиля возбуждённых колебаний
+
+$$
+\bigl[-\mathrm i\omega D_\alpha-L\bigr]\widehat{\mathbf u}(\omega)
+=-\gamma\mu_0\mathcal J\widehat{\mathbf h}_\perp(\omega).
+$$
+
+При заданном поле его частотная зависимость входит в правую часть. Через неё определяются амплитуды и фазы возбуждённых мод. Для сравнения с передачей $S_{21}$ учитываем ещё приём колебаний линией. В линейной модели с одним входом и одним выходом
+
+$$
+a_{\mathrm{out}}(\omega)=S_{21}^{(0)}(\omega)a_{\mathrm{in}}(\omega)
++\mathcal R_\omega\bigl[\widehat{\mathbf u}(\omega)\bigr],
+\qquad
+S_{21}(\omega)=\frac{a_{\mathrm{out}}(\omega)}{a_{\mathrm{in}}(\omega)} .
+$$
+
+$a_{\mathrm{in}}$ и $a_{\mathrm{out}}$ — комплексные амплитуды волн на входе и выходе, $S_{21}^{(0)}$ — прямая передача линии, $\mathcal R_\omega$ — линейное преобразование колебаний диска в сигнал на выходе. Складываются комплексные сигналы, поэтому положение минимума $|S_{21}|$ может отличаться от собственной частоты. [СВЧ-передача в магнонной системе](https://doi.org/10.1016/j.physrep.2022.06.001)
+
+### Если диск влияет на поле линии
+
+Если колебания диска создают дополнительное поле через СВЧ-цепь, пишем $\widehat{\mathbf h}_\perp=\widehat{\mathbf h}_\perp^{(0)}+\mathcal K(\omega)\widehat{\mathbf u}$. Здесь $\widehat{\mathbf h}_\perp^{(0)}$ — поле от заданного сигнала генератора, а $\mathcal K(\omega)$ переводит колебание диска в поле, возвращаемое линией. После подстановки
+
+$$
+\bigl[-\mathrm i\omega D_\alpha-L+\gamma\mu_0\mathcal J\mathcal K(\omega)\bigr]
+\widehat{\mathbf u}
+=-\gamma\mu_0\mathcal J\widehat{\mathbf h}_\perp^{(0)} .
+$$
+
+Свободные моды связанной системы определяются из однородной версии этого уравнения при комплексной $\omega$. Теперь искомая частота может входить и в $\mathcal K(\omega)$. Для расчёта такого отклика требуются характеристики СВЧ-цепи. [Связанные магнитные и электромагнитные моды](https://www.sciencedirect.com/science/article/pii/S0370157322002460)
 
 ## Дипольный тензор
 
