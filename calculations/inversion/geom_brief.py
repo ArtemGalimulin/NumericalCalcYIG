@@ -2,7 +2,12 @@
 from pathlib import Path
 import csv, sys
 rj="--rj" in sys.argv
-method="rj" if rj else "geom"
+if rj:
+    from geom_families import families
+    families()
+    import overview
+    sys.exit(0)
+method="geom"
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.patches import Rectangle

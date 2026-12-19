@@ -29,6 +29,9 @@ a=np.load(ROOT/'arrays/weak_spectra.npz')
 obs=np.c_[Y[:,:6],tracks(a['f'],a['y'],.015)]
 prior=np.array([1/(10*comb(9,k)*perm(40,k)) for k in range(10)])
 
+# Прямая b0 + b1 H. Независимы её значение при 3500 Э и наклон.
+LINE_COV=np.diag([75.**2,0.])+0.015**2*np.outer([-3500.,1.],[-3500.,1.])
+
 def line_scores(d,sigma,mask=H>0):
     """Вернуть логарифмы отношений правдоподобия до суммирования по назначениям."""
     d=np.ascontiguousarray(d,dtype=float)
@@ -41,8 +44,8 @@ def line_scores(d,sigma,mask=H>0):
         h,y=H[ok],col[ok]
         if not len(h):alt[j]=-100;continue
         cov=.1**2*np.eye(len(h))+sigma**2*np.exp(-abs(h[:,None]-h)/200)
-        X=np.c_[np.ones(len(h)),(h-3500)/100]
-        null=cov+(X*[75**2,1.5**2])@X.T
+        X=np.c_[np.ones(len(h)),h]
+        null=cov+X@LINE_COV@X.T
         alt[j]=.5*((y-115)@np.linalg.solve(null,y-115)+np.linalg.slogdet(null)[1]-np.linalg.slogdet(cov)[1])
         wh[j][np.ix_(ok,ok)]=np.linalg.inv(np.linalg.cholesky(cov))
     library().scores(len(d),d.ctypes.data,response.ctypes.data,wh.ctypes.data,alt.ctypes.data,w.ctypes.data)

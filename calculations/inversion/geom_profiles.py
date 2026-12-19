@@ -5,8 +5,8 @@ from disk_ggg import decompose
 from disk_ggg import local_axes
 from disk_ggg import magnetic
 
-def run(n=321, record=None, rj=False, numbers=(0,1,2,4,7,9,12,17,20,23)):
-    """Взять 32 набора из цепи или из исходной инверсии с прямым суммированием."""
+def run(n=321, record=None, rj=False, numbers=(0,1,2,4,7,9,12,17,20,23), sample_count=32, with_nodes=False):
+    """Взять наборы из цепи или из исходной инверсии с прямым суммированием."""
     if rj:
         with np.load(ROOT/'arrays/rj_geom_0.8.npz') as data:
             hist=np.bincount(data['node'].ravel(),minlength=len(data['q'])*len(data['axis']))
@@ -19,10 +19,11 @@ def run(n=321, record=None, rj=False, numbers=(0,1,2,4,7,9,12,17,20,23)):
     result=[]
     for s in ['0.8']:
         w=a['p'+s].ravel()
-        ids=np.searchsorted(np.cumsum(w/w.sum()),(rng.random()+np.arange(32))/32)
+        ids=np.searchsorted(np.cumsum(w/w.sum()),(rng.random()+np.arange(sample_count))/sample_count)
         iq,ip=np.unravel_index(ids,a['p'+s].shape)
         q=a['q'][iq]
         for j,(pt,spec,p) in enumerate(zip(q,cat.compute(q),a['axis'][ip])):
+            if with_nodes and j%8==0: print(j,flush=True)
             g=LO+(HI-LO)*pt[:8]
             c=.54*pt[8]
             v=CubicSpline(spec[:,0],.15*(.97/.15)**np.linspace(0,1,len(spec)))(F[3]/p)
@@ -50,5 +51,7 @@ def run(n=321, record=None, rj=False, numbers=(0,1,2,4,7,9,12,17,20,23)):
                 info,_=decompose(target,profile)
                 if record is not None:record(j,z,target,profile,g,p,c)
                 result.append(dict(sigma=s,sample=j,z=z,P=p,c=c,offset=p*(f[z]-f[0]),**info))
+    if with_nodes:
+        return ids,result
     save('rj_profiles.csv' if rj else 'geom_profiles.csv',result)
 if __name__=='__main__':run()

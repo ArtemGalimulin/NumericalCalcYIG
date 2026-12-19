@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 import numpy as np
 from scipy.sparse import csr_matrix, vstack
-from geom_invert import ROOT, H, obs, predict, line_scores, prior, save
+from geom_invert import LINE_COV, ROOT, H, obs, predict, line_scores, prior, save
 from geom_forward import LO, HI, NAMES
 
 P = np.arange(5800.,8201.,20.)
@@ -57,10 +57,10 @@ def null_posterior(sigma):
     for col in obs.T:
         mask=np.isfinite(col)
         h=H[mask]
-        X=np.c_[np.ones(len(h)),(h-3500)/100]
+        X=np.c_[np.ones(len(h)),h]
         cov=.01*np.eye(len(h))+sigma**2*np.exp(-abs(h[:,None]-h)/200)
         Q=np.linalg.solve(cov,X).T
-        V=np.linalg.inv(np.diag([75.**-2,1.5**-2])+Q@X)
+        V=np.linalg.inv(np.linalg.inv(LINE_COV)+Q@X)
         means.append([115.,0.]+V@Q@(col[mask]-115.))
         scales.append(np.linalg.cholesky(V))
     return np.array(means),np.array(scales)
