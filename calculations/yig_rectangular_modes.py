@@ -1,7 +1,6 @@
 """Спектр прямоугольных ячеек Ньюэлла. Разделение чётностей и сжатие матрицы."""
 
 from dataclasses import dataclass
-from collections import Counter
 import numpy as np
 from scipy.fft import rfft2, irfft2
 from scipy.linalg import svd, cholesky, eigh, solve_triangular
@@ -142,3 +141,29 @@ def build_table(side=129,degree=42,knots=14,identify=32):
     order = freq[list(bias).index(.28)].argsort()
     return RectTable(bias,freq[:,order],np.asarray(labels)[order],
                      np.asarray(shares)[order],np.asarray(sectors)[order])
+
+
+def direct_controls(side,magnetizations,number=24):
+    """Решить полную задачу DiskSolver при H=350 мТл в контрольных точках."""
+    disk = DiskSolver(grid_side=side,gamma_over_2pi_Hz_T=24.e9,alpha=0)
+    frequencies,labels = [],[]
+    for M in magnetizations:
+        spec = disk.solve(field_T=.35,magnetization_T=M/1000.,mode_count=number)
+        frequencies.append(spec.frequencies_MHz)
+        labels.append([(p.m,-1 if p.n is None else p.n)
+                       for p in map(disk.classify,spec.profiles.T)])
+    return dict(M=np.array(magnetizations),frequencies=np.array(frequencies),labels=np.array(labels))
+
+
+def control_errors(table,controls):
+    """Сопоставить две реализации расчёта по меткам там, где они однозначны."""
+    results = []
+    for M,freq,z in zip(controls['M'],controls['frequencies'],controls['labels']):
+        delta = table.offsets([freq[0]],24.*M)[0,0]
+        errors = []
+        for f,label in zip(freq[1:],z[1:]):
+            match = np.where(np.all(table.labels[1:]==label,axis=1))[0]
+            if label[1]>=0 and len(match)==1:
+                errors.append(delta[match[0]]-(f-freq[0]))
+        results.append((M,len(errors),max(abs(np.asarray(errors)))))
+    return results
