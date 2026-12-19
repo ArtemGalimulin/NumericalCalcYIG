@@ -1,4 +1,5 @@
 """Спектры для совместной задачи. Прежние списки центров не читаем."""
+from yig_disk_solver import DEFAULT_ALPHA
 from prepare import *
 FIELDS_ALL=np.r_[3350:4150:50,4350:5050:50]
 def many():
@@ -17,6 +18,8 @@ def many():
     points=[]; freqs=[]
     for k in range(32):
         with np.load(ROOT.parent/'inversion'/f'arrays/geos_321_861_{k}.npz') as data:
+            if float(data['alpha']) != DEFAULT_ALPHA:
+                raise ValueError('Пересчитайте входные частоты с текущим α.')
             points.extend(data['q'])
             for a in data['f']:
                 p=scales[len(freqs)]
@@ -28,6 +31,6 @@ def many():
     pred.sort(axis=2)
     assert pred.min()>5
     np.testing.assert_allclose(pred[3],np.load(DATA/'A3500.npz')['pred'])
-    np.savez_compressed(DATA/'all.npz',x=np.concatenate(xx),y=np.concatenate(yy),fields=FIELDS_ALL,
+    np.savez_compressed(DATA/'all.npz',alpha=DEFAULT_ALPHA,x=np.concatenate(xx),y=np.concatenate(yy),fields=FIELDS_ALL,
                         offsets=offsets,first=first,pred=pred,q=np.column_stack([points,scales]))
 if __name__=='__main__':many()

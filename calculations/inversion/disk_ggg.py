@@ -1,9 +1,9 @@
-"""Поле ГГГ, равновесие, проекция на базис и решение при нулевом затухании."""
+"""Поле ГГГ, равновесие, проекция на базис и решение с затуханием Гильберта."""
 import numpy as np
 from scipy.linalg import block_diag, cholesky, eigh, hessenberg, eigh_tridiagonal
 from scipy.fft import rfft2,irfft2
 from scipy.interpolate import RegularGridInterpolator
-from yig_disk_solver import DiskSolver
+from yig_disk_solver import DEFAULT_ALPHA, DiskSolver, poles
 from yig_rectangular_modes import parity_blocks
 
 def prism(x,y,z,geo):
@@ -65,7 +65,7 @@ def stiffness(u,v,E,static,N,P):
 
 def basis(side,degree,r):
     """Сохранить общий базис для обоих направлений прецессии, включая обе чётности."""
-    disk=DiskSolver(grid_side=side,thickness_m=12.9e-6,alpha=0)
+    disk=DiskSolver(grid_side=side,thickness_m=12.9e-6)
     X,Y,A,B=[],[],[],[]
     for parity in [0,1]:
         u,v,a,b=parity_blocks(disk,parity,degree)
@@ -77,11 +77,14 @@ def basis(side,degree,r):
     coord=disk.grid.coord_m*1000
     return (coord[ix],coord[iy],np.column_stack(X),np.column_stack(Y),block_diag(*A),block_diag(*B))
 
-def frequencies(op,b,w,n=20,vectors=False):
-    """Собственные частоты i J K через подобие i Lᵀ J L при K = LLᵀ."""
+def frequencies(op,b,w,n=20,vectors=False,alpha=DEFAULT_ALPHA):
+    """Частоты прецессии и, по запросу, правые собственные векторы."""
     a,t,_=op
     k=a+w*t
     k.flat[::len(k)+1]+=b
+    if alpha != 0:
+        result=poles(k,n,alpha,vectors)
+        return (result[0].real,result[1]) if vectors else result.real
     l=cholesky(k,lower=True,check_finite=False)
     m=len(l)//2
     z=l[m:].T@l[:m]

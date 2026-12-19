@@ -76,7 +76,9 @@ def compute(n,seed=861,num=64):
         file=ROOT/f'arrays/geos_{n}_{seed}_{i}.npz'
         dst=ROOT/f'arrays/geow_{n}_{seed}_{i}.npz'
         while not file.exists():time.sleep(2)
-        with np.load(file) as s:res=integrate(s['q'],s['f'])
+        with np.load(file) as s:
+            check_alpha(s)
+            res=integrate(s['q'],s['f'])
         np.savez(dst,**res)
         if i%4==0:print(n,i,time.time()-start,flush=True)
 if __name__=='__main__':compute(*map(int,sys.argv[1:]))

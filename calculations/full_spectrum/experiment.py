@@ -1,4 +1,5 @@
 """Независимые цепи для одного спектра с произвольным числом линий."""
+from yig_disk_solver import DEFAULT_ALPHA
 import ctypes as ct
 from pathlib import Path
 import tempfile, subprocess
@@ -24,6 +25,8 @@ def run(tag='A3500',name='main',noise=.005,tau=1.02,cap=18,burn=60000,steps=1600
     """Запустить четыре цепи с разными числами начальных линий."""
     if _lib is None:compile_sampler()
     with np.load(ROOT/'inputs'/f'{tag}.npz') as raw:
+        if float(raw['alpha']) != DEFAULT_ALPHA:
+            raise ValueError('Пересчитайте входные частоты с текущим α.')
         x,y,pred=map(np.ascontiguousarray,(raw['x'],raw['y'],raw['pred'][:m]))
     assert steps%thin==0 and 0<cap<=40 and 0<m<=len(pred) and noise>0 and tau>=0
     assert np.all(np.diff(pred,axis=1)>=0) and pred.min()>5
@@ -37,7 +40,7 @@ def run(tag='A3500',name='main',noise=.005,tau=1.02,cap=18,burn=60000,steps=1600
     z=a[:,:,8:].reshape(4,len(a[0]),-1,4)
     for t,b in zip(a,z):
         print(tag,name,t[:,1].mean().round(2),np.sqrt(t[:,4].mean()/len(x)).round(5),t[-1,5:8],np.sort(b[-1,:,1][np.isfinite(b[-1,:,1])]).round(2),flush=True)
-    np.savez_compressed(OUT/f'{tag}_{name}.npz',samples=a,swaps=swaps,noise=noise,tau=tau,cap=cap,burn=burn,steps=steps,thin=thin,amax=amax,m=m)
+    np.savez_compressed(OUT/f'{tag}_{name}.npz',alpha=DEFAULT_ALPHA,samples=a,swaps=swaps,noise=noise,tau=tau,cap=cap,burn=burn,steps=steps,thin=thin,amax=amax,m=m)
     return a
 
 if __name__=='__main__':run()

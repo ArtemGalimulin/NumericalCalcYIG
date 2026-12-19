@@ -1,7 +1,7 @@
 """Проверка гармоник кандидатов девяти ветвей при 3500 Э в разных геометриях."""
 from geom_report import read
 from geom_catalog import *
-from disk_ggg import decompose
+from disk_ggg import decompose, poles
 from disk_ggg import local_axes
 from disk_ggg import magnetic
 
@@ -9,6 +9,7 @@ def run(n=321, record=None, rj=False, numbers=(0,1,2,4,7,9,12,17,20,23), sample_
     """Взять наборы из цепи или из исходной инверсии с прямым суммированием."""
     if rj:
         with np.load(ROOT/'arrays/rj_geom_0.8.npz') as data:
+            check_alpha(data)
             hist=np.bincount(data['node'].ravel(),minlength=len(data['q'])*len(data['axis']))
             a={'p0.8':hist.reshape(len(data['q']),-1),'axis':data['axis'],'q':data['q']}
     else:
@@ -30,7 +31,8 @@ def run(n=321, record=None, rj=False, numbers=(0,1,2,4,7,9,12,17,20,23), sample_
             solver.geometry(g)
             u=(v+1)/(1+c*field_scale(g))
             k=solver.matrix(u,c)
-            f,V=frequencies((k,0,None),0.,0.,max(numbers)+1,True)
+            pole,V=poles(k,max(numbers)+1,vectors=True)
+            f=pole.real
             # Уточнить локальные оси на вспомогательной сетке и перенести в магнитные ячейки.
             R,d,t,l,h,D,dx,dy=g
             obj=solver.obj
@@ -50,7 +52,10 @@ def run(n=321, record=None, rj=False, numbers=(0,1,2,4,7,9,12,17,20,23), sample_
                 profile=np.einsum('nab,nb->na',axes,solver.W@np.column_stack([b1,b2]))
                 info,_=decompose(target,profile)
                 if record is not None:record(j,z,target,profile,g,p,c)
-                result.append(dict(sigma=s,sample=j,z=z,P=p,c=c,offset=p*(f[z]-f[0]),**info))
+                result.append(dict(sigma=s,sample=j,z=z,P=p,c=c,offset=p*(f[z]-f[0]),
+                                   alpha=DEFAULT_ALPHA,f_MHz=p*f[z],
+                                   tau_ns=-1000/(2*np.pi*p*pole[z].imag) if DEFAULT_ALPHA else np.inf,
+                                   linewidth_MHz=-2*p*pole[z].imag if DEFAULT_ALPHA else 0.,**info))
     if with_nodes:
         return ids,result
     save('rj_profiles.csv' if rj else 'geom_profiles.csv',result)

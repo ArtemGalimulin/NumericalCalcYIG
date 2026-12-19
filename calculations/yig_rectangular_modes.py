@@ -3,9 +3,9 @@
 from dataclasses import dataclass
 import numpy as np
 from scipy.fft import rfft2, irfft2
-from scipy.linalg import svd, cholesky, eigh, solve_triangular
+from scipy.linalg import block_diag, svd, cholesky, eigh, solve_triangular
 from scipy.interpolate import PchipInterpolator
-from yig_disk_solver import DiskSolver
+from yig_disk_solver import DEFAULT_ALPHA, DiskSolver, poles
 
 
 def parity_basis(disk, px, py, degree):
@@ -60,12 +60,22 @@ def parity_blocks(disk, parity, degree):
     return u,v,a,b
 
 
-def positive(blocks, bias, profiles=0):
-    """Найти положительные частоты из BA и восстановить поляризацию нижних мод."""
+def positive(blocks, bias, profiles=0, alpha=DEFAULT_ALPHA):
+    """Найти положительные частоты и поляризацию, сохраняя обе компоненты при затухании."""
     u,v,a,b = blocks
     A, B = a.copy(),b.copy()
     A.flat[::len(A)+1] += bias
     B.flat[::len(B)+1] += bias
+    if alpha != 0:
+        # Вторая группа базисных векторов получена поворотом первой на 90°.
+        k = block_diag(A, B)
+        if not profiles:
+            return poles(k, len(A), alpha).real
+        z, vectors = poles(k, len(A), alpha, vectors=True)
+        x, y = np.split(vectors[:, :profiles], 2)
+        r = u.shape[1]
+        out = np.stack((u@x[:r] - v@y[r:], v@x[r:] + u@y[:r]), axis=1)
+        return z.real, out.reshape(-1, profiles)
     lower = cholesky(A, lower=True, check_finite=False)
     sym = lower.T @ (B @ lower)
     values = eigh(sym, eigvals_only=True, check_finite=False)
@@ -91,6 +101,7 @@ class RectTable:
     labels: np.ndarray
     shares: np.ndarray
     parity: np.ndarray
+    alpha: float = 0.0  # Старые таблицы без этого поля рассчитаны при α = 0.
 
     def save(self,path):
         """Сохранить только массивы, без Python-объектов."""
@@ -113,11 +124,11 @@ class RectTable:
         return out[:,:,1:]
 
 
-def build_table(side=129,degree=42,knots=14,identify=32):
+def build_table(side=129,degree=42,knots=14,identify=32,alpha=DEFAULT_ALPHA):
     """Получить частоты для всех уровней. Без degree решается полная система."""
     if side%2!=1:
         raise ValueError('Симметричная сетка требует нечётный размер.')
-    disk = DiskSolver(grid_side=side,alpha=0)
+    disk = DiskSolver(grid_side=side,alpha=alpha)
     bias = np.unique(np.r_[np.geomspace(.12,3.3,knots),.28])
     frequencies, labels, shares, sectors = [], [], [], []
     for parity in (0,1):
@@ -125,7 +136,7 @@ def build_table(side=129,degree=42,knots=14,identify=32):
         rows = []
         for b in bias:
             if b==.28:
-                row, vectors = positive(blocks,b,identify)
+                row, vectors = positive(blocks,b,identify,alpha)
                 indices = [disk.classify(v) for v in vectors.T]
                 labels.extend([(s.m, -1 if s.n is None else s.n) for s in indices])
                 shares.extend([s.share for s in indices])
@@ -133,30 +144,32 @@ def build_table(side=129,degree=42,knots=14,identify=32):
                 shares.extend([0.]*(len(row)-identify))
                 sectors.extend([parity]*len(row))
             else:
-                row = positive(blocks,b)
+                row = positive(blocks,b,alpha=alpha)
             rows.append(row)
         frequencies.append(np.array(rows))
         del blocks
     freq = np.column_stack(frequencies)
     order = freq[list(bias).index(.28)].argsort()
     return RectTable(bias,freq[:,order],np.asarray(labels)[order],
-                     np.asarray(shares)[order],np.asarray(sectors)[order])
+                     np.asarray(shares)[order],np.asarray(sectors)[order],alpha=alpha)
 
 
-def direct_controls(side,magnetizations,number=24):
+def direct_controls(side,magnetizations,number=24,alpha=DEFAULT_ALPHA):
     """Решить полную задачу DiskSolver при H=350 мТл в контрольных точках."""
-    disk = DiskSolver(grid_side=side,gamma_over_2pi_Hz_T=24.e9,alpha=0)
+    disk = DiskSolver(grid_side=side,gamma_over_2pi_Hz_T=24.e9,alpha=alpha)
     frequencies,labels = [],[]
     for M in magnetizations:
         spec = disk.solve(field_T=.35,magnetization_T=M/1000.,mode_count=number)
         frequencies.append(spec.frequencies_MHz)
         labels.append([(p.m,-1 if p.n is None else p.n)
                        for p in map(disk.classify,spec.profiles.T)])
-    return dict(M=np.array(magnetizations),frequencies=np.array(frequencies),labels=np.array(labels))
+    return dict(alpha=alpha,M=np.array(magnetizations),frequencies=np.array(frequencies),labels=np.array(labels))
 
 
 def control_errors(table,controls):
     """Сопоставить две реализации расчёта по меткам там, где они однозначны."""
+    if float(table.alpha) != float(controls.get("alpha", 0.0)):
+        raise ValueError("Таблица и контрольные частоты рассчитаны с разным α.")
     results = []
     for M,freq,z in zip(controls['M'],controls['frequencies'],controls['labels']):
         delta = table.offsets([freq[0]],24.*M)[0,0]

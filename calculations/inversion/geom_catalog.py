@@ -4,6 +4,11 @@ from itertools import combinations_with_replacement
 from scipy.interpolate import CubicSpline
 from scipy.linalg import solve as lin_solve
 
+def check_alpha(data, expected=DEFAULT_ALPHA):
+    """Исключить смешивание расчётов с разными коэффициентами Гильберта."""
+    if 'alpha' not in data or float(data['alpha']) != expected:
+        raise ValueError(f'Пересчитайте каталог для α={expected:g}.')
+
 def design(q,terms=None):
     """Безразмерные длины и параметры поля. Больше степеней у наиболее нелинейных зависимостей."""
     R,d,t,a,h,D,dx,dy=(LO+(HI-LO)*q[:,:8]).T
@@ -71,7 +76,8 @@ def assemble(g,c,v,correction,K,r):
     return out
 
 class Catalog:
-    def __init__(self,n):
+    def __init__(self,n,alpha=DEFAULT_ALPHA):
+        self.alpha=alpha
         a=np.load(ROOT/f'arrays/geom_model_{n}.npz')
         self.coef,self.modes,self.K,self.r=a['coef'],a['modes'],a['K'],int(a['r'])
         self.terms=design(np.zeros((1,10)))[1]
@@ -85,7 +91,7 @@ class Catalog:
         out=[]
         for point,rows in zip(qs,L.reshape(len(qs),num,-1)):
             k=assemble(LO+(HI-LO)*point[:8],.54*point[8],v,rows@self.modes,self.K,self.r)
-            f=np.array([frequencies((a,0,None),0.,0.,41) for a in k])
+            f=np.array([frequencies((a,0,None),0.,0.,41,alpha=self.alpha) for a in k])
             out.append(f)
         return np.array(out)
 

@@ -5,6 +5,8 @@ from validate import spectrum
 def joint_data(name='states'):
     """Вернуть поля, состояния четырёх цепей, значения P и построчные RMSE."""
     with np.load(ROOT/'joint'/f'{name}.npz') as res, np.load(ROOT/'inputs/all.npz') as data:
+        if float(data['alpha']) != float(res['alpha']):
+            raise ValueError('У каталога и цепи разные коэффициенты Гильберта.')
         a=res['samples']
         h=res['fields']
         ix=a[:,:,0,0].astype(int)

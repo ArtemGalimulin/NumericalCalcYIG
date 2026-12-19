@@ -1,4 +1,5 @@
 """Читаем две записи 20,5 мК без таблиц ветвей. Строим каталог отстроек."""
+from yig_disk_solver import DEFAULT_ALPHA
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from shutil import copyfileobj
@@ -37,6 +38,8 @@ def catalog(first,n):
     scales=np.random.default_rng(572).uniform(5800,8200,n)
     for k in range(n//128):
         with np.load(blocks/f'geos_321_861_{k}.npz') as data:
+            if float(data['alpha']) != DEFAULT_ALPHA:
+                raise ValueError('Пересчитайте входные частоты с текущим α.')
             points.extend(data['q'])
             for a in data['f']:
                 p=scales[len(freqs)]
@@ -60,4 +63,4 @@ if __name__=='__main__':
                 pred,q=catalog(first,4096)
                 sizes=((pred>=LOW)&(pred<=HIGH)).sum(1)
                 print(tag,h,first,len(x),sizes.min(),sizes.max(),flush=True)
-                np.savez_compressed(DATA/f'{tag}{h}.npz',x=x,y=y,first=first,pred=pred,q=q)
+                np.savez_compressed(DATA/f'{tag}{h}.npz',alpha=DEFAULT_ALPHA,x=x,y=y,first=first,pred=pred,q=q)

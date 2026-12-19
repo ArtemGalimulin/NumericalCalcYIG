@@ -2,7 +2,7 @@
 import csv
 import numpy as np
 from scipy.optimize import minimize
-from geom_invert import LINE_COV, H,obs,ROOT,save,library,prior,predict
+from geom_invert import check_alpha, LINE_COV, H,obs,ROOT,save,library,prior,predict
 from geom_rj import LINES
 
 def read(name):
@@ -18,13 +18,12 @@ def estimates():
     groups={};rows=[]
     for j,key in enumerate(LINES):
         diff=np.array([float(r['diff']) for r in repeat if r['line']==key])
-        name=key if j<6 else ['L176','L188','L206'][j-6]
         noise=rms(diff)/np.sqrt(2)
         row=dict(line=key,pairs=len(diff),noise=noise,robust=np.median(abs(diff))/.67449/np.sqrt(2))
         for lo,hi,label in [(1,6,'short'),(7,8,'long')]:
             err=[]
             for fold in range(lo,hi+1):
-                a=np.array([[float(r['H']),float(r['err'])] for r in tests if int(r['fold'])==fold and r['line']==name])
+                a=np.array([[float(r['H']),float(r['err'])] for r in tests if int(r['fold'])==fold and r['line']==key])
                 if len(a):
                     err.extend(a[:,1])
                     groups[j,fold]=a
@@ -76,6 +75,7 @@ def sample(blocks,step):
     data=[]
     for i in blocks:
         with np.load(ROOT/f'arrays/geos_321_861_{i}.npz') as b:
+            check_alpha(b)
             data.append(predict(b['f'],np.arange(5800.,8201.,step)))
     return np.ascontiguousarray(np.vstack(data).reshape(-1,30,40),dtype=float)
 

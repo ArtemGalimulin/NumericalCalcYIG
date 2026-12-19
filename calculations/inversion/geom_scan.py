@@ -8,7 +8,7 @@ def scan(n,seed=861,power=12):
     for i,points in enumerate(np.split(q,len(q)//128)):
         file=ROOT/f'arrays/geos_{n}_{seed}_{i}.npz'
         f=cat.compute(points)
-        np.savez(file,q=points,f=f)
+        np.savez(file,q=points,f=f,alpha=cat.alpha)
         if i%4==0:print(n,i,round(time.time()-start,1),flush=True)
 
 if __name__=='__main__':scan(*map(int,sys.argv[1:]))

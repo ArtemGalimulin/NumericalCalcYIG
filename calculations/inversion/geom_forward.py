@@ -3,7 +3,7 @@ import sys,time
 import numpy as np
 from inputs import ROOT,H,F,save
 from disk_ggg import local_axes
-from disk_ggg import DiskSolver,prism
+from disk_ggg import DEFAULT_ALPHA,DiskSolver,prism
 from disk_ggg import basis,frequencies
 from disk_ggg import magnetic,stiffness
 from scipy.interpolate import RegularGridInterpolator
@@ -16,7 +16,7 @@ REF=np.array([1.,12.9,6.29,3.1088,2.681,.5,.03281,.10824])
 LO=np.array([.98,12.,5.9,3.02,2.58,.3,-.009,.061])
 HI=np.array([1.02,13.2,6.5,3.20,2.78,.7,.076,.154])
 def disk(n,d):
-    return DiskSolver(grid_side=n,thickness_m=d*1e-6,alpha=0)
+    return DiskSolver(grid_side=n,thickness_m=d*1e-6)
 
 def prepare(n,r=40):
     """Фиксированный ортонормированный базис. Интерполяция тензоров ЖИГ по d/R."""

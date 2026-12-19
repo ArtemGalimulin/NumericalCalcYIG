@@ -6,4 +6,6 @@
 2. [Десять расчётных профилей](figures/rj_shapes.png) · [Доли гармоник](../calculations/inversion/tables/rj_harmonics.csv)
 3. [Сходимость цепей](figures/rj_check.png) · [Вероятности](../calculations/inversion/tables/rj_assign.csv)
 
+Расчёт выполнен с $\alpha=0{,}47\cdot10^{-3}$. [Время затухания и ширины](../calculations/inversion/tables/rj_profiles.csv) относятся к свободным модам и их изолированному отклику.
+
 При подготовке слайдов укажите, что первая линия принята за основную. [Проверка этого предположения](../theory/ideas.md#проверка-первой-линии-для-презентации) сделана в более ранней модели. [Пример оформления](example).

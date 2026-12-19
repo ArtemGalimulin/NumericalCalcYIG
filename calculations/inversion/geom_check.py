@@ -24,6 +24,7 @@ def scan(n,variable,drop=False):
     for i in range(64 if variable else 1):
         if variable:
             data=np.load(ROOT/f'arrays/geos_{n}_861_{i}.npz')
+            check_alpha(data)
             q,f=data['q'],data['f']
         else:q,f=common(n)
         d=predict_block(f,p)

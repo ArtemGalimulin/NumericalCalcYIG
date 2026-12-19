@@ -7,7 +7,7 @@ with np.load(ROOT/'arrays/one_cold.npz') as data:
 def save(name,rows):
     """Сохранить таблицу со столбцами из первого словаря."""
     with (ROOT/"tables"/name).open('w',encoding='utf-8',newline='') as fp:
-        w=csv.DictWriter(fp,fieldnames=rows[0])
+        w=csv.DictWriter(fp,fieldnames=rows[0],lineterminator='\n')
         w.writeheader()
         w.writerows(rows)
 

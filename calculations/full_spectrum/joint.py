@@ -1,10 +1,13 @@
 """Совместная проверка 30 полей одного прохода. Один образец, разные наборы линий."""
+from yig_disk_solver import DEFAULT_ALPHA
 import ctypes as ct
 from experiment import ROOT, np, ThreadPoolExecutor, tempfile, subprocess, Path
 
 def run_all(burn=40000,steps=100000,thin=200,cap=18,block=False):
     """Запустить четыре независимые цепи для произведения правдоподобий по полям."""
     with np.load(ROOT/'inputs/all.npz') as data:
+        if float(data['alpha']) != DEFAULT_ALPHA:
+            raise ValueError('Пересчитайте входные частоты с текущим α.')
         offsets,x,y,pred,fields,q=[np.ascontiguousarray(data[t]) for t in ('offsets','x','y','pred','fields','q')]
     assert np.all(np.diff(pred,axis=2)>=0) and pred.min()>5
     with tempfile.TemporaryDirectory() as tmp:
@@ -25,7 +28,7 @@ def run_all(burn=40000,steps=100000,thin=200,cap=18,block=False):
         a=np.stack(list(pool.map(one,range(4))))
     out=ROOT/'joint'
     out.mkdir(exist_ok=True)
-    np.savez_compressed(out/('block.npz' if block else 'states.npz'),samples=a,fields=fields,burn=burn,steps=steps,thin=thin,cap=cap)
+    np.savez_compressed(out/('block.npz' if block else 'states.npz'),alpha=DEFAULT_ALPHA,samples=a,fields=fields,burn=burn,steps=steps,thin=thin,cap=cap)
 if __name__=='__main__':
     run_all()
     run_all(block=True)

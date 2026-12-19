@@ -10,6 +10,8 @@ ROOT=Path(__file__).resolve().parent
 def load(tag='A3500',name='main'):
     """Загрузить исходный спектр и сохранённые состояния."""
     with np.load(ROOT/'inputs'/f'{tag}.npz') as raw,np.load(ROOT/'chains'/f'{tag}_{name}.npz') as result:
+        if float(raw['alpha']) != float(result['alpha']):
+            raise ValueError('У каталога и цепи разные коэффициенты Гильберта.')
         a=result['samples']
         lines=a[:,:,8:].reshape(*a.shape[:2],-1,4)
         return a,lines,raw['x'],raw['y'],raw['q'][a[:,:,0].astype(int)]

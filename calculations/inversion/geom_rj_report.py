@@ -1,7 +1,7 @@
 """Частоты посещений, диагностика и независимое сравнение после завершения цепей."""
 import csv
 from matplotlib import pyplot as plt
-from geom_rj import ROOT, LINES, LO, HI, NAMES, SIGMA, save, np
+from geom_rj import check_alpha, ROOT, LINES, LO, HI, NAMES, SIGMA, save, np
 
 dst=ROOT.parent.parent/'presentation'/'figures'
 
@@ -18,6 +18,7 @@ def analyze():
     assignments=[];params=[];metrics=[];counts=[]
     for s in SIGMA:
         a=np.load(ROOT/f'arrays/rj_geom_{s}.npz')
+        check_alpha(a)
         node,z,ok=a['node'],a['z'],a['accepted']
         sort=np.sort(z,axis=2)
         assert not np.any((np.diff(sort,axis=2)==0)&(sort[:,:,1:]>0))

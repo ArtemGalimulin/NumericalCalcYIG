@@ -4,6 +4,7 @@ import sys
 import numpy as np
 from scipy.sparse import csr_matrix, vstack
 from geom_invert import LINE_COV, ROOT, H, obs, predict, line_scores, prior, save
+from geom_catalog import check_alpha, DEFAULT_ALPHA
 from geom_forward import LO, HI, NAMES
 
 P = np.arange(5800.,8201.,20.)
@@ -14,6 +15,7 @@ def prepare(directory, sigmas=SIGMA, verbose=True):
     """Сохранить отдельные отношения L(мода)/L(пропуск), без перебора назначений."""
     for i in range(64):
         with np.load(ROOT/f'arrays/geos_321_861_{i}.npz') as block:
+            check_alpha(block)
             freq=predict(block['f'],P).reshape(-1,len(H),40)
             for s in sigmas:
                 score=line_scores(freq,s).reshape(-1,40)
@@ -141,7 +143,7 @@ def run(directory,sigma,verbose=True):
         stats.append(row)
         output.append((node.astype(np.int32),z.astype(np.int8),ok,example))
     nodes,z,accepted,example=map(np.stack,zip(*output))
-    np.savez(ROOT/f'arrays/rj_geom_{sigma}.npz',q=q,axis=P,node=nodes,z=z,accepted=accepted,
+    np.savez(ROOT/f'arrays/rj_geom_{sigma}.npz',alpha=DEFAULT_ALPHA,q=q,axis=P,node=nodes,z=z,accepted=accepted,
              first100_coeff=example)
     return stats
 

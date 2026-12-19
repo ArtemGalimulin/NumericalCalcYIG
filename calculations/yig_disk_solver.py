@@ -8,13 +8,39 @@ from typing import NamedTuple
 import numpy as np
 from scipy.fft import irfft2, next_fast_len, rfft2
 from scipy.interpolate import RegularGridInterpolator
-from scipy.linalg import eig
+from scipy.linalg import eig, eigvals
 from scipy.sparse.linalg import LinearOperator, cg, eigs
 
 
 DEFAULT_RADIUS_M = 1e-3
 DEFAULT_THICKNESS_M = 12.9e-6
 DEFAULT_GAMMA_HZ_PER_T = 28.0e9
+DEFAULT_ALPHA = 0.47e-3
+
+
+def poles(k, n, alpha=DEFAULT_ALPHA, vectors=False):
+    """Вернуть n нижних комплексных частот (f − iΓ/2π)/P и, по запросу, профили.
+
+    k — безразмерная матрица восстанавливающего поля. В первой половине
+    вектора записаны все u₁, во второй — все u₂, поэтому J меняет блоки местами.
+    """
+    if not np.isfinite(alpha) or alpha < 0:
+        raise ValueError("Коэффициент Гильберта должен быть конечным и неотрицательным.")
+    m = len(k) // 2
+    if k.shape != (2*m, 2*m) or not 1 <= n <= m:
+        raise ValueError("Проверьте размер матрицы и число мод.")
+    jk = np.vstack((-k[m:], k[:m]))
+    L = (jk - alpha*k) / (1 + alpha**2)
+    if vectors:
+        values, vec = eig(L)
+    else:
+        values = eigvals(L)
+    ids = np.flatnonzero(values.imag < 0)
+    if len(ids) != m or np.max(values.real) > 1e-10*np.max(abs(values)):
+        raise ArithmeticError("Нарушена устойчивость равновесия или потеряна пара частот.")
+    ids = ids[np.argsort(-values.imag[ids])[:n]]
+    z = 1j * values[ids]
+    return (z, vec[:, ids]) if vectors else z
 
 
 class DiskGrid(NamedTuple):
@@ -169,7 +195,7 @@ class DiskSolver:
     radius_m: float = DEFAULT_RADIUS_M
     thickness_m: float = DEFAULT_THICKNESS_M
     gamma_over_2pi_Hz_T: float = DEFAULT_GAMMA_HZ_PER_T
-    alpha: float = 0.0
+    alpha: float = DEFAULT_ALPHA
 
     def __post_init__(self):
         """Проверить геометрию, частотный масштаб и затухание."""
@@ -401,7 +427,7 @@ def _mode_profile(profile, coord_m, mask, radius_m):
                        float(share), rho, radial, int(peak), phase_reference)
 
 
-def solve_grid_fft(grid_side, mode_count, *, field_T, magnetization_T, alpha=0.0):
+def solve_grid_fft(grid_side, mode_count, *, field_T, magnetization_T, alpha=DEFAULT_ALPHA):
     """Рассчитать спектр диска ЖИГ с исходными параметрами геометрии."""
     return DiskSolver(grid_side, alpha=alpha).solve(
         field_T=field_T, magnetization_T=magnetization_T, mode_count=mode_count,
